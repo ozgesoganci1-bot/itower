@@ -1,0 +1,7 @@
+{
+  "appId": "com.ozgesoganci.itower",
+  "appName": "ITower",
+  "webDir": "www",
+  "backgroundColor": "#dfe9f8",
+  "ios": { "contentInset": "never", "scrollEnabled": false }
+}
