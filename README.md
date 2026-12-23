@@ -7,7 +7,7 @@ Bilişim temalı, tek dokunuşla oynanan bir kule dizme oyunu. Vinçteki sunucuy
 - **Özgün kural:** Aynı modüller (kod, veri, güvenlik) üst üste gelince kablolarla bağlanır. Üçlü zincir özel güç verir: yavaş vinç, onarım ya da kalkan.
 - **Sürpriz olaylar:** Virüslü sunucular ve elektrik kesintisi.
 - **Geri dönme nedeni:** Günlük görevler, gün serisi, unvanlar ve açılan renkler.
-- **Bildirimler:** Yalnızca izin verilirse, günde üç kez (09.00, 13.00, 20.00). Sunucu yok, veri telefondan çıkmaz.
+- **Bildirimler:** Yalnızca izin verilirse, günde üç kez (09.00, 13.00, 20.00) ve oyuncunun yazdığı adla: "Günaydın, Ada!". Sunucu yok, veri telefondan çıkmaz.
 - **Gizlilik:** İlk açılışta onay istenir. Kabul edilmezse oyun oynanır ama hiçbir şey kaydedilmez.
 
 ## Tasarım kararları

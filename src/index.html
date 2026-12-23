@@ -56,7 +56,10 @@ dialog div.row{display:flex;gap:10px}
 dialog{max-height:calc(100% - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}
 #priv ul{margin:0 0 12px;padding-left:20px;font-size:15px}#priv li{margin-bottom:6px}
 #priv button{width:100%;margin-top:8px}#pvyes{background:#c81e3a;color:#fff}
-#pvopen{width:100%;margin-top:10px}
+#who{margin-top:calc(84px + env(safe-area-inset-top,0px))}
+#who label{font-weight:700}#who input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:4px;padding:8px 12px 4px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-size:18px}
+#who [type=submit]{background:#c81e3a;color:#fff}
+#hi,#nt{overflow-wrap:anywhere}
 #prof h3{margin:16px 0 6px;font-size:18px;line-height:1.2}
 #prof p{margin:0 0 6px}
 .bar{height:12px;border-radius:6px;background:#dfe7f6;overflow:hidden;margin:2px 0 10px}.bar i{display:block;height:100%;background:#c81e3a}
@@ -99,20 +102,28 @@ dialog #close{background:#c81e3a;color:#fff}
   <div class="row" style="margin-bottom:10px"><button id="snd" aria-pressed="true">Ses: açık</button>
   <button id="prev">Bildirim</button></div>
   <div class="row"><button id="reset">Varsayılan</button><button id="close">Tamam</button></div>
-  <button id="pvopen">Gizlilik</button>
+  <div class="row" style="margin-top:10px"><button id="whoopen">Adını değiştir</button><button id="pvopen">Gizlilik</button></div>
 </dialog>
 <dialog id="priv" aria-labelledby="pvh">
   <h2 id="pvh">Gizliliğin</h2>
   <p>Başlamadan önce bilmen gerekenler:</p>
   <ul>
-    <li><b>Ne saklanır?</b> Rekorun, puanların, görevlerin, gün serin ve ayarların.</li>
+    <li><b>Ne saklanır?</b> Rekorun, puanların, görevlerin, gün serin, ayarların ve yazarsan adın.</li>
     <li><b>Nerede?</b> Yalnızca bu cihazda. Oyun verilerin kimseye gönderilmez.</li>
-    <li><b>Ne istenmez?</b> Ad, e-posta, konum ya da rehber. Reklam ve takip yoktur.</li>
+    <li><b>Ne istenmez?</b> E-posta, konum ya da rehber. Reklam ve takip yoktur.</li>
     <li><b>Bildirimler:</b> Yalnızca ayrıca izin verirsen gelir.</li>
   </ul>
   <p>Kabul etmezsen de oynayabilirsin, ama ilerlemen kaydedilmez<span id="pvold" hidden> ve bu cihazdaki kayıtların silinir</span>. Kararını Ayarlar'dan değiştirebilirsin.</p>
   <button id="pvyes">Kabul ediyorum</button>
   <button id="pvno">Kabul etmiyorum</button>
+</dialog>
+<dialog id="who" aria-labelledby="whoh">
+  <form id="whof">
+    <h2 id="whoh">Sana nasıl seslenelim?</h2>
+    <p>Adını selamlarda ve izin verirsen bildirimlerde kullanırız. Yalnızca bu cihazda kalır.</p>
+    <label>Adın<input id="name" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+    <div class="row"><button type="button" id="whono">Adsız oyna</button><button type="submit">Kaydet</button></div>
+  </form>
 </dialog>
 <dialog id="prof">
   <h2 id="pt"></h2>
@@ -495,6 +506,8 @@ const LOSE = ['Her yazılımcı önce hata alır. Tekrar dene.', 'Hatayı buldun
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const greet = h => TIMES.findLast(t => h >= t[0]) ?? TIMES[3];
 const now = () => greet(new Date().getHours());
+let name = load('kule-isim', null);         // null: daha sorulmadı, '': adsız devam etti
+const hello = hi => name ? hi.replace('!', ', ' + name + '!') : hi;   // "Günaydın!" -> "Günaydın, Ada!"
 const queue = []; let showing = '', current = null, toastTimer;   // showing: '' | 'kısa' | 'haber' | 'olay'
 const RANK = { '': 0, 'kısa': 1, haber: 2, olay: 3 };
 function toast(text, color, sec = 1.1, kind = 'kısa') {   // birden çıkar, sallanır, kaybolur
@@ -511,8 +524,8 @@ function news(text, color) {               // görev, unvan, seri: kaybolmasın 
 let noteTimer;
 function preview() {
   const [, hi, words] = now(), n = $('note');
-  $('nt').textContent = hi + ' ' + pick(words); const left = today().find((j, i) => !me.done[i]);
-  $('nb').textContent = left ? 'Bugünkü görevin: ' + left.text + '.' : pick(REMIND);
+  $('nt').textContent = hello(hi); const left = today().find((j, i) => !me.done[i]);
+  $('nb').textContent = pick(words) + ' ' + (left ? 'Bugünkü görevin: ' + left.text + '.' : pick(REMIND));
   n.hidden = true; void n.offsetWidth; n.hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(() => n.hidden = true, 6000);
 }
 
@@ -585,7 +598,7 @@ function plan(from = new Date()) {          // önümüzdeki bildirimlerin liste
     const [, hi, words] = greet(h), played = d === 0 && me.played === dayKey(from);
     const job = d === 0 ? jobsFor(at).find((j, i) => !me.done[i]) : jobsFor(at)[k];
     const body = k === 1 ? pick(REMIND) : played && !job ? 'Bugünün görevleri tamam. Yarın yenileri geliyor.' : job ? 'Bugünkü görevin: ' + job.text + '.' : pick(REMIND);
-    out.push({ id: d * 10 + k + 1, title: hi + ' ' + pick(words), body, at });
+    out.push({ id: d * 10 + k + 1, title: hello(hi), body: pick(words) + ' ' + body, at });
   });
   return out;
 }
@@ -631,7 +644,7 @@ function ui() {
   document.querySelectorAll('#net i').forEach((e, i) => e.className = i < on ? 'on' : '');
   $('nk').textContent = ['Kod', 'Veri', 'Güvenlik'][top_().c] ?? '';
   $('np').textContent = [s.slow > 0 && 'Yavaş vinç: ' + s.slow + ' kat', s.shield && 'Kalkan hazır', s.dark > 0 && 'Karanlık: ' + s.dark + ' kat'].filter(Boolean).join(' · ');
-  if (s.mode === 'ready') { const [, hi, words] = now(); $('hi').textContent = hi; $('mq').textContent = pick(words) }
+  if (s.mode === 'ready') { const [, hi, words] = now(); $('hi').textContent = hello(hi); $('mq').textContent = pick(words) }
   if (s.mode === 'over') {
     $('hi').textContent = ''; $('mq').textContent = pick(s.record ? CHEER : LOSE);
     $('mh').textContent = s.record ? 'Yeni rekor: ' + s.score + ' kat' : s.score + ' kat çıktın';
@@ -647,7 +660,7 @@ $('reset').onclick = () => { Object.assign(cfg, DEFAULTS); save('kule-ayar', cfg
 $('open').onclick = () => { showCfg(); $('dlg').showModal() };
 $('close').onclick = () => { $('dlg').close(); $('open').blur() };
 /* Gizlilik onayı: ilk açılışta ve kabul edilmediyse her açılışta sorulur */
-const KEYS = ['kule-ayar', 'kule-rekor', 'kule-ilerleme', 'kule-ses', 'kule-bildirim', 'kule-soruldu', 'kule-gizlilik'];
+const KEYS = ['kule-ayar', 'kule-rekor', 'kule-ilerleme', 'kule-ses', 'kule-bildirim', 'kule-soruldu', 'kule-isim', 'kule-gizlilik'];
 function askPrivacy() {
   $('pvold').hidden = !KEYS.some(k => load(k, null) !== null);
   if (!$('priv').open) $('priv').showModal();
@@ -657,14 +670,24 @@ let answered = false;                      // cevap verilmeden kapanırsa yenide
 $('priv').onclose = () => { if (!answered && !consent) askPrivacy() };
 $('pvyes').onclick = () => {
   answered = consent = true; save('kule-gizlilik', true); save('kule-rekor', best); save('kule-ayar', cfg); save('kule-ses', soundOn); keep();
-  $('priv').close(); ui();
+  $('priv').close(); ui(); if (name === null) askName();
 };
 $('pvno').onclick = () => {
   answered = true; consent = false; try { KEYS.forEach(k => localStorage.removeItem(k)) } catch {}
-  best = 0; me = newMe(); wear(); noteOn = false; app?.schedule([]); showNote();
+  best = 0; name = null; me = newMe(); wear(); noteOn = false; app?.schedule([]); showNote();
   $('priv').close(); ui();
 };
 $('pvopen').onclick = () => { $('dlg').close(); askPrivacy() };
+/* İsim: gizlilik kabul edilince bir kez sorulur, Ayarlar'dan değiştirilir */
+function askName() { $('name').value = name ?? ''; $('who').showModal() }
+function setName(v) {
+  name = v.trim().replace(/\s+/g, ' '); save('kule-isim', name); $('who').close(); ui();
+  if (app && noteOn) app.schedule(plan());  // bekleyen bildirimler yeni adla kurulsun
+}
+$('whof').onsubmit = e => { e.preventDefault(); setName($('name').value) };
+$('whono').onclick = () => setName('');
+$('who').oncancel = () => { if (name === null) setName('') };   // ilk soruda Esc: adsız devam
+$('whoopen').onclick = () => { $('dlg').close(); consent ? askName() : askPrivacy() };
 function showSound() { $('snd').textContent = 'Ses: ' + (soundOn ? 'açık' : 'kapalı'); $('snd').setAttribute('aria-pressed', soundOn) }
 $('snd').onclick = () => { soundOn = !soundOn; save('kule-ses', soundOn); showSound(); if (soundOn) { audio(); note(392) } };
 showSound();
@@ -688,7 +711,7 @@ function frame(t) {
 function boot(d) {
   if (d?.s) { s = { ...fresh(), ...d.s }; clock = d.clock || 0 }
   ui(); showCfg(); requestAnimationFrame(frame);
-  if (!consent) askPrivacy();
+  if (!consent) askPrivacy(); else if (name === null) askName();
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ s, clock }));
